@@ -39,6 +39,9 @@ namespace UptimeWidget.Models
         /// <summary>Global refresh tick interval in milliseconds.</summary>
         public int UpdateIntervalMs { get; set; } = 1000;
 
+        /// <summary>Whether to play a sound at each local whole-hour boundary.</summary>
+        public bool PlayHourlySound { get; set; } = false;
+
         public bool AlwaysOnTop { get; set; } = true;
 
         /// <summary>
@@ -196,6 +199,7 @@ namespace UptimeWidget.Models
             ForeColorArgb = other.ForeColorArgb;
             BackColorArgb = other.BackColorArgb;
             UpdateIntervalMs = other.UpdateIntervalMs;
+            PlayHourlySound = other.PlayHourlySound;
             AlwaysOnTop = other.AlwaysOnTop;
             WidgetVisible = other.WidgetVisible;
             StartWithWindows = other.StartWithWindows;
