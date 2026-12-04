@@ -55,6 +55,12 @@ namespace UptimeWidget
             _ = menu.Items.Add(_showWidgetMenuItem);
             _ = menu.Items.Add(_lockPositionMenuItem);
             _ = menu.Items.Add(new ToolStripSeparator());
+#if DEBUG
+            ToolStripMenuItem triggerHourlySoundMenuItem = new("Trigger hourly detection (debug)");
+            triggerHourlySoundMenuItem.Click += (_, _) => _widget.TriggerHourlySoundDetection();
+            _ = menu.Items.Add(triggerHourlySoundMenuItem);
+            _ = menu.Items.Add(new ToolStripSeparator());
+#endif
             _ = menu.Items.Add(checkUpdatesMenuItem);
             _ = menu.Items.Add(aboutMenuItem);
             _ = menu.Items.Add(exitMenuItem);

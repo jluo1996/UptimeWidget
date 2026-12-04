@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
@@ -21,7 +22,11 @@ namespace UptimeWidget
         private readonly Dictionary<string, TimeSpan> _elapsedSinceRefresh = [];
         private IReadOnlyList<IWidgetItem> _items = Array.Empty<IWidgetItem>();
         private readonly System.Windows.Forms.Timer _timer;
+        private readonly System.Windows.Forms.Timer _hourlySoundTimer;
+        private readonly HourlySoundPlayer _hourlySoundPlayer = new();
         private TimeSpan _tickInterval = TimeSpan.FromMilliseconds(1000);
+        private bool _playHourlySound;
+        private DateTime _lastHourlySoundCheck;
 
         private Color _backColor = Color.FromArgb(0xFF, 0x1E, 0x1E, 0x1E);
         private Color _foreColor = Color.White;
@@ -77,6 +82,9 @@ namespace UptimeWidget
 
             _timer = new System.Windows.Forms.Timer { Interval = 1000 };
             _timer.Tick += OnTimerTick;
+
+            _hourlySoundTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+            _hourlySoundTimer.Tick += OnHourlySoundTimerTick;
         }
 
         protected override CreateParams CreateParams
@@ -114,12 +122,30 @@ namespace UptimeWidget
             _tickInterval = TimeSpan.FromMilliseconds(Math.Max(100, settings.UpdateIntervalMs));
             _timer.Interval = (int)_tickInterval.TotalMilliseconds;
             _timer.Start();
+
+            _playHourlySound = settings.PlayHourlySound;
+            if (_playHourlySound)
+            {
+                if (!_hourlySoundTimer.Enabled)
+                {
+                    _lastHourlySoundCheck = DateTime.Now;
+                }
+
+                _hourlySoundTimer.Start();
+            }
+            else
+            {
+                _hourlySoundTimer.Stop();
+                _lastHourlySoundCheck = DateTime.Now;
+            }
         }
 
         /// <summary>Stops the refresh timer.</summary>
         public void StopRefresh()
         {
             _timer.Stop();
+            _hourlySoundTimer.Stop();
+            _lastHourlySoundCheck = DateTime.Now;
         }
 
         private void OnTimerTick(object? sender, EventArgs e)
@@ -146,6 +172,49 @@ namespace UptimeWidget
             if (changed)
             {
                 Render();
+            }
+        }
+
+        private void OnHourlySoundTimerTick(object? sender, EventArgs e)
+        {
+            DateTime now = DateTime.Now;
+            DateTime previous = _lastHourlySoundCheck;
+            _lastHourlySoundCheck = now;
+
+            PlayHourlySoundIfBoundary(previous, now);
+        }
+
+#if DEBUG
+        internal void TriggerHourlySoundDetection()
+        {
+            DateTime now = DateTime.Now;
+            DateTime simulatedCurrent = new(
+                now.Year,
+                now.Month,
+                now.Day,
+                now.Hour,
+                0,
+                1,
+                now.Kind);
+            PlayHourlySoundIfBoundary(simulatedCurrent.AddSeconds(-2), simulatedCurrent);
+        }
+#endif
+
+        private void PlayHourlySoundIfBoundary(DateTime previous, DateTime current)
+        {
+            if (!_playHourlySound || !HourlySoundSchedule.IsHourBoundary(previous, current))
+            {
+                return;
+            }
+
+            string soundPath = Path.Combine(AppContext.BaseDirectory, "Assets", "hourly_sound.mp3");
+            try
+            {
+                _hourlySoundPlayer.Play(soundPath);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to play hourly sound '{soundPath}': {ex}");
             }
         }
 
@@ -570,6 +639,9 @@ namespace UptimeWidget
             {
                 _timer.Stop();
                 _timer.Dispose();
+                _hourlySoundTimer.Stop();
+                _hourlySoundTimer.Dispose();
+                _hourlySoundPlayer.Dispose();
             }
             base.Dispose(disposing);
         }

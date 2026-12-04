@@ -35,6 +35,7 @@ namespace UptimeWidget
         private readonly CheckBox _hideNonRunningCheck;
         private readonly CheckBox _includePrereleaseCheck;
         private readonly CheckBox _checkForUpdatesCheck;
+        private readonly CheckBox _playHourlySoundCheck;
         private readonly Button _foreColorButton;
         private readonly Button _backColorButton;
 
@@ -262,6 +263,17 @@ namespace UptimeWidget
             layout.Controls.Add(_includePrereleaseCheck, 0, 11);
             layout.SetColumnSpan(_includePrereleaseCheck, 2);
 
+            // Hourly sound.
+            _playHourlySoundCheck = new CheckBox
+            {
+                Text = "Play sound every hour",
+                Checked = _settings.PlayHourlySound,
+                AutoSize = true,
+            };
+            _playHourlySoundCheck.CheckedChanged += (_, _) => ApplyLive();
+            layout.Controls.Add(_playHourlySoundCheck, 0, 12);
+            layout.SetColumnSpan(_playHourlySoundCheck, 2);
+
             // OK / Cancel buttons.
             FlowLayoutPanel buttonPanel = new()
             {
@@ -402,6 +414,7 @@ namespace UptimeWidget
             _settings.HideNonRunningProcesses = _hideNonRunningCheck.Checked;
             _settings.IncludePrereleaseUpdates = _includePrereleaseCheck.Checked;
             _settings.CheckForUpdatesOnStartup = _checkForUpdatesCheck.Checked;
+            _settings.PlayHourlySound = _playHourlySoundCheck.Checked;
 
             SettingsApplied?.Invoke(_settings);
         }
